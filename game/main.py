@@ -1,4 +1,5 @@
 import pygame
+from bullet import Bullet
 
 
 # Window settings
@@ -28,8 +29,17 @@ enemy_y= 100
 enemy_x= (SCREEN_WIDTH - ENEMY_SIZE) / 2
 direction = pygame.math.Vector2(0, 0)
 
+# Bullet settings for shooting
+bullets = []
+SHOOT_INTERVAL = 1.0
+shoot_timer = 0.0
+shots_fired = 0
+hits = 0
+
+
 while running: # a loop that continues until the user closes the window
     dt = clock.tick(FPS) / 1000.0 #a variable to keep track of the time between frames, which can be used for smooth movement and animations
+    shoot_timer += dt #a variable to keep track of the time since the last bullet was shot
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
@@ -52,10 +62,46 @@ while running: # a loop that continues until the user closes the window
     player_y += direction.y * PLAYER_SPEED * dt # Update the y position of the square based on the direction and speed
     player_x = max(0, min(player_x, SCREEN_WIDTH - PLAYER_SIZE))
     player_y = max(0, min(player_y, SCREEN_HEIGHT - PLAYER_SIZE))
+    #the following code creates a rectangle representing the player's position and size. This rectangle is used for collision detection with bullets. The player's position is updated based on user input, and the rectangle is created using the current player_x and player_y coordinates, along with the defined PLAYER_SIZE.
+    player_rect = pygame.Rect(
+    player_x,
+    player_y,
+    PLAYER_SIZE,
+    PLAYER_SIZE
+)
+    
+    
+    #this block of code handles the shooting mechanism for the enemy. It checks if enough time has passed since the last shot (based on SHOOT_INTERVAL). If so, it calculates the direction from the enemy to the player, normalizes it, and creates a new bullet at the edge of the enemy's position, moving towards the player. The bullet is then added to the bullets list for further updates and rendering.
+    if shoot_timer >= SHOOT_INTERVAL:
+        shoot_timer -= SHOOT_INTERVAL
+        shots_fired += 1
+        print(f"Enemy shot! Total shots fired: {shots_fired}")
+        enemy_center = pygame.math.Vector2(enemy_x + ENEMY_SIZE / 2, enemy_y + ENEMY_SIZE / 2)
+        player_center = pygame.math.Vector2(player_x + PLAYER_SIZE / 2, player_y + PLAYER_SIZE / 2)
+        bullet_direction = player_center - enemy_center # Aim from the enemy toward the player
+        if bullet_direction.length_squared() > 0: # Check if the direction vector is not zero to avoid division by zero when normalizing
+            bullet_direction = bullet_direction.normalize()
+            edge_distance = (ENEMY_SIZE / 2) / max(abs(bullet_direction.x), abs(bullet_direction.y))
+            bullet_position = enemy_center + bullet_direction * (edge_distance + Bullet.BULLET_RADIUS)
+            bullets.append(Bullet(bullet_position, bullet_direction))
+    
+    #this block of code updates the position of each bullet in the bullets list based on its direction and speed. It also checks if any bullet has moved out of the screen boundaries using the is_out_of_bounds method. If a bullet is out of bounds, it is removed from the bullets list to prevent unnecessary processing and rendering.
+    for bullet in bullets[:]: # Iterate over a copy of the list of bullets
+        bullet.update(dt) # Update the position of the bullet
+        if bullet.is_out_of_bounds(SCREEN_WIDTH, SCREEN_HEIGHT): # If the bullet is out of bounds
+            bullets.remove(bullet) # Remove it from the list of bullets
+        elif bullet.collides_with_rect(player_rect): # If the bullet collides with the player
+            bullets.remove(bullet) # Remove the bullet from the list of bullets
+            hits += 1 # Increment the hit counter
+            print(f"Player hit! Total hits: {hits}") # Print a message indicating that the player was hit and the total number of hits
+          
     screen.fill(BACKGROUND_COLOR) # Fill the screen with a dark gray color
     pygame.draw.rect(screen, PLAYER_COLOR, (player_x, player_y, PLAYER_SIZE, PLAYER_SIZE)) # Draw the player on the screen
     pygame.draw.rect(screen, ENEMY_COLOR, (enemy_x, enemy_y, ENEMY_SIZE, ENEMY_SIZE)) # Draw the enemy on the screen
+    for bullet in bullets: # Iterate over the list of bullets
+        bullet.draw(screen) # Draw each bullet on the screen
     pygame.display.flip() # Update the display
     
 
 pygame.quit()
+
