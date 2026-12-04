@@ -83,7 +83,7 @@ while running: # a loop that continues until the user closes the window
    
     if sample_timer >= SAMPLE_INTERVAL:
         # Keep the remaining sampling time
-        sample_timer -= SAMPLE_INTERVAL
+        sample_timer %= SAMPLE_INTERVAL # Reset the sample timer to the remainder after dividingת by SAMPLE_INTERVAL, ensuring that any leftover time is carried over to the next sampling interval.
         # Calculate the player's center
         player_center_x = player_x + PLAYER_SIZE / 2
         player_center_y = player_y + PLAYER_SIZE / 2
@@ -103,8 +103,6 @@ while running: # a loop that continues until the user closes the window
     #this block of code handles the shooting mechanism for the enemy. It checks if enough time has passed since the last shot (based on SHOOT_INTERVAL). If so, it calculates the direction from the enemy to the player, normalizes it, and creates a new bullet at the edge of the enemy's position, moving towards the player. The bullet is then added to the bullets list for further updates and rendering.
     if shoot_timer >= SHOOT_INTERVAL:
         shoot_timer -= SHOOT_INTERVAL
-        shots_fired += 1
-        print(f"Enemy shot! Total shots fired: {shots_fired}")
         enemy_center = pygame.math.Vector2(enemy_x + ENEMY_SIZE / 2, enemy_y + ENEMY_SIZE / 2)
         player_center = pygame.math.Vector2(player_x + PLAYER_SIZE / 2, player_y + PLAYER_SIZE / 2)
         bullet_direction = player_center - enemy_center # Aim from the enemy toward the player
@@ -113,6 +111,8 @@ while running: # a loop that continues until the user closes the window
             edge_distance = (ENEMY_SIZE / 2) / max(abs(bullet_direction.x), abs(bullet_direction.y))
             bullet_position = enemy_center + bullet_direction * (edge_distance + Bullet.BULLET_RADIUS)
             bullets.append(Bullet(bullet_position, bullet_direction))
+            shots_fired += 1
+            print(f"Enemy shot! Total shots fired: {shots_fired}")
     
     #this block of code updates the position of each bullet in the bullets list based on its direction and speed. It also checks if any bullet has moved out of the screen boundaries using the is_out_of_bounds method. If a bullet is out of bounds, it is removed from the bullets list to prevent unnecessary processing and rendering.
     for bullet in bullets[:]: # Iterate over a copy of the list of bullets
