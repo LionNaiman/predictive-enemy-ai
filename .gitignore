@@ -1,3 +1,5 @@
 .venv/
 __pycache__/
 *.pyc
+# Generated gameplay recordings
+data/raw/*.csv
